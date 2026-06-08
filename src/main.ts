@@ -122,7 +122,7 @@ async function main(): Promise<void> {
   // OA accounts have no zca session; their contact profiles come from the OA API instead.
   // The resolver is wired in the `if (cfg.oa)` block below once OA token infra exists.
   const oaProfileRef: { resolve: ((accountId: number, userId: string) => Promise<{ displayName: string; avatar?: string } | null>) | null } = { resolve: null };
-  const enrich = makeEnricher(sessions, chatwoot, (a, u) => (oaProfileRef.resolve ? oaProfileRef.resolve(a, u) : Promise.resolve(null)), app.log);
+  const enrich = makeEnricher(sessions, chatwoot, appClient, (a, u) => (oaProfileRef.resolve ? oaProfileRef.resolve(a, u) : Promise.resolve(null)), app.log);
   const consult = new ConsultationTracker(conversations, async (accountId, sourceId, text) => {
     const convId = await conversations.getChatwootId(accountId, sourceId);
     if (convId) await appClient.postPrivateNote(convId, text);

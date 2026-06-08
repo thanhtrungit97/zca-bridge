@@ -55,6 +55,31 @@ export class ChatwootAppClient {
     return this.postMessage(conversationId, { content, messageType: "incoming", attachments: opts.attachments, inReplyTo: opts.inReplyTo });
   }
 
+  /**
+   * Upload a binary avatar to a contact via the Application API (PUT contacts/:id).
+   * The public inbox API ignores the `avatar` file field and Chatwoot's SafeFetch
+   * rejects Zalo CDN URLs (content-type image/jpg), so we re-host the bytes here.
+   */
+  async updateContactAvatar(
+    contactId: number,
+    content: Buffer,
+    contentType: string,
+    filename: string,
+  ): Promise<void> {
+    if (!this.enabled) return;
+    const { body, contentType: ct } = buildMultipart({}, [
+      { name: "avatar", filename, contentType, content },
+    ]);
+    const url = `${this.baseUrl}/api/v1/accounts/${this.accountId}/contacts/${contactId}`;
+    const res = await request(url, {
+      method: "PUT",
+      headers: { "content-type": ct, api_access_token: this.accessToken as string },
+      body,
+    });
+    if (res.statusCode >= 400) { res.body.dump(); throw new Error(`updateContactAvatar failed: ${res.statusCode}`); }
+    res.body.dump();
+  }
+
   /** Delete a Chatwoot message (used when the operator recalls their own Zalo message). */
   async deleteMessage(conversationId: number, messageId: number): Promise<void> {
     if (!this.enabled) {

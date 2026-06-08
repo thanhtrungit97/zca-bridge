@@ -40,6 +40,14 @@ export class ChatwootClient {
     return { sourceId: body.source_id };
   }
 
+  /** Resolve the account-scoped contact id from its public source_id. */
+  async getContactAccountId(identifier: string, sourceId: string): Promise<number | null> {
+    const res = await request(`${this.inboxPath(identifier)}/contacts/${sourceId}`, { method: "GET" });
+    if (res.statusCode >= 400) { res.body.dump(); return null; }
+    const body = (await res.body.json()) as { id?: number };
+    return typeof body.id === "number" ? body.id : null;
+  }
+
   async updateContact(
     identifier: string,
     sourceId: string,
